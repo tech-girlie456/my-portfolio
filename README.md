@@ -34,7 +34,7 @@ docker compose up -d
 Then open:
 
 ```text
-http://localhost:8080
+http://localhost:8083
 ```
 
 Stop it with:

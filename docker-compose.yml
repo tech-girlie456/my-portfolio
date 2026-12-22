@@ -1,6 +1,7 @@
 
 services:
   portfolio:
+    # image: nginx:alpine
     image: nginxinc/nginx-unprivileged:stable-alpine
     container_name: khushi-portfolio
 
@@ -9,7 +10,9 @@ services:
     privileged: false
 
     ports:
-      - "8083:8080"
+     #- "8083:80"
+      - "8083:8080" #allows ngnix to operate on an unprivileged port 
+      
 
     volumes:
       - ./site:/usr/share/nginx/html:ro
@@ -21,6 +24,7 @@ services:
     tmpfs:
       - /tmp:rw,nosuid,size=64m,mode=1777
 
+    # dropped linux capabilities- unnecessary privileges removed
     cap_drop:
       - ALL
 

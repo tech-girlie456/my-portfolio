@@ -1,3 +1,4 @@
+
 name: Portfolio CI
 
 on:
@@ -5,47 +6,71 @@ on:
     branches:
       - main
 
-  pull_request:
-    branches:
-      - main
+  # Add pull_request only if the repository is private
+  # and PR contributors are trusted.
+  # pull_request:
+  #   branches:
+  #     - main
 
 jobs:
   test-portfolio:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
+
+    defaults:
+      run:
+        shell: pwsh
 
     steps:
+      # 1. Get the latest workflow commit
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # 2. Check Docker availability
+      - name: Check Docker
+        run: |
+          docker version
+          docker compose version
+
+      # 3. Validate Docker Compose
       - name: Validate Docker Compose
         run: docker compose config
 
-      - name: Start portfolio
-        run: docker compose up -d
+      # 4. Build updated image and start portfolio
+      - name: Build and Start Portfolio
+        run: docker compose up -d --build
 
+      # 5. Wait for Nginx
       - name: Wait for Nginx
-        run: sleep 5
+        run: Start-Sleep -Seconds 5
 
-      - name: Test portfolio
-        run: curl --fail http://localhost:8083
+      # 6. Test portfolio availability
+      - name: Test Portfolio
+        run: curl.exe --fail --silent --show-error http://localhost:8083
 
+      # 7. Verify OWASP D01
       - name: Verify OWASP D01 - Non-root User
         run: |
-          echo "Checking container UID..."
+          Write-Host "Checking container UID..."
           docker compose exec -T portfolio id
 
-          echo "Verifying non-root user..."
+          Write-Host "Verifying non-root user..."
           docker compose exec -T portfolio sh -c 'test "$(id -u)" -eq 101'
 
-          echo "Checking privilege escalation protection..."
+          Write-Host "Checking privilege escalation protection..."
           docker compose exec -T portfolio sh -c 'grep -q "^NoNewPrivs:[[:space:]]*1" /proc/self/status'
 
-          echo "OWASP D01 verification passed!"
+          Write-Host "OWASP D01 verification passed!"
 
-
+      # 8. Show running containers
       - name: Show running containers
         run: docker compose ps
 
-      - name: Stop portfolio
+      # 9. Stop containers even if tests fail
+      - name: Stop Portfolio
         if: always()
         run: docker compose down
+
+      # 10. Remove dangling Docker images
+      - name: Clean Up Docker Images
+        if: always()
+        run: docker image prune -f
