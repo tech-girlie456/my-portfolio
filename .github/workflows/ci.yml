@@ -18,7 +18,7 @@ jobs:
 
     defaults:
       run:
-        shell: pwsh
+        shell: powershell
 
     steps:
       # 1. Get the latest workflow commit
